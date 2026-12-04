@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polilume · AI visibility for insurance · Prototype</title>
+<meta name="description" content="Polilume prototype: see how ChatGPT, Perplexity and Gemini rank an insurer for a real customer question, and what to fix to rank higher. Simulation with fictional insurers.">
+<meta property="og:title" content="Polilume · AI visibility for insurance">
+<meta property="og:description" content="Interactive prototype · simulation with fictional insurers">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305070B'/%3E%3Cpath d='M19 11h-8v42h8M45 11h8v42h-8' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%233D7BFF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070B;--panel:#0A0E15;--line:#1C2330;--line2:#2A3140;--track:#141B27;--blue:#3D7BFF;--blue-bg:#12224A;--muted:#9AA4B2;--soft:#C9D2DF;--white:#FFFFFF;--amber:#F2A93B;--amber2:#F2C77B;--green:#7FD4A8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#E8ECF2;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#9AB8FF}a:hover{color:var(--white)}
+button,select,input{font-family:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 32px 48px;display:flex;flex-direction:column;gap:24px}
+.tight{font-family:"Inter Tight",Inter,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.word{font-weight:600;font-size:24px;letter-spacing:-.04em;color:var(--white)}
+.tag{font-size:14px;color:var(--muted);padding-left:12px;border-left:1px solid var(--line2)}
+.badge{border:1px solid var(--amber);color:var(--amber2);border-radius:999px;padding:6px 14px;font-size:13px}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:24px;display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.query{font-size:22px;line-height:1.4;color:var(--white);background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:16px 18px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:8px}
+.lab{font-size:13px;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;cursor:pointer;background:transparent;border:1px solid var(--line2);color:var(--muted)}
+.pill[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue);color:var(--white)}
+input[type=range]{width:260px;accent-color:var(--blue)}
+select{min-height:44px;min-width:240px;background:var(--bg);color:var(--white);border:1px solid var(--line2);border-radius:10px;padding:0 12px;font-size:14px}
+.cta{margin-left:auto;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--blue);color:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
+.cta:hover{filter:brightness(1.1)}
+.loading{align-items:flex-start;gap:12px}
+.bar{width:100%;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar>div{height:6px;width:0;border-radius:3px;background:var(--blue);animation:load 1.4s ease-out forwards}
+@keyframes load{to{width:100%}}
+.results{display:flex;flex-direction:column;gap:24px}
+.banner{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;border-radius:16px;padding:24px;background:var(--panel);border:1px solid var(--line)}
+.banner.sim{background:#0E1A36;border-color:var(--blue)}
+.head{font-size:40px;font-weight:600;color:var(--white)}
+.sub{font-size:15px;color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:300px;flex:1 1 420px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:30px;font-weight:600;color:var(--white)}
+.kpi span{font-size:13px;color:var(--muted)}
+h2{margin:0;font-size:18px;font-weight:600;color:var(--white)}
+.engines{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;display:flex;flex-direction:column;gap:12px}
+.card .top{display:flex;justify-content:space-between;align-items:center}
+.card .top strong{color:var(--white);font-size:15px}
+.meta{font-size:12px;color:var(--muted)}
+.card p{margin:0;font-size:14px;line-height:1.6;color:var(--soft)}
+.rec{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.rec.me{background:var(--blue-bg);border-color:var(--blue)}
+.rec strong{color:var(--white)}
+.rec span{font-size:13px;color:var(--soft)}
+.you{font-size:13px;color:var(--muted)}
+.box{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:10px}
+.scroll{overflow-x:auto}
+.table{min-width:640px;display:flex;flex-direction:column;gap:8px}
+.tr{display:grid;grid-template-columns:32px 210px 1fr 48px 190px;gap:12px;align-items:center;font-size:14px}
+.tr .pos{color:var(--muted)}
+.tr .nm{color:var(--soft)}
+.tr.me .nm{color:var(--white);font-weight:600}
+.track{height:12px;border-radius:6px;background:var(--track)}
+.track>div{height:12px;border-radius:6px;background:#3A4558;transition:width .4s ease}
+.tr.me .track>div{background:var(--blue)}
+.idx{text-align:right;color:var(--white)}
+.fit{font-size:13px;color:var(--amber2)}
+.fit.ok{color:var(--green)}
+.note{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
+.fix{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--track)}
+.fix div{display:flex;flex-direction:column;gap:3px}
+.fix .l{font-size:14px;color:var(--white)}
+.fix .w{font-size:12px;color:var(--muted)}
+.sim-btn{flex:none;min-height:40px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:#CFE0FF;border:1px solid var(--blue)}
+.sim-btn[aria-pressed="true"]{background:var(--blue);color:var(--bg)}
+.err{border-color:#5A4520;background:#0F0C07}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pair>div{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.pair .k{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber)}
+.pair .k.t{color:var(--green)}
+.pair .v{font-size:14px;color:var(--white)}
+.body{font-size:14px;color:var(--soft)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+.reset{background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+@media (max-width:640px){.wrap{padding:20px 16px 40px}.query{font-size:18px}.head{font-size:32px}.cta{margin-left:0;width:100%}input[type=range]{width:100%}select{width:100%}.field{width:100%}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M19 11h-8v42h8" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 11h8v42h-8" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="7" fill="#3D7BFF"/></svg>
+    <span class="word tight">polilume</span>
+    <span class="tag">AI visibility for insurance</span>
+  </div>
+  <span class="badge">Prototype · simulation with fictional insurers</span>
+</header>
+
+<section class="panel" aria-label="Customer question">
+  <span class="eyebrow">The question a customer asks the AI</span>
+  <div class="query" id="query" aria-live="polite"></div>
+  <div class="row">
+    <div class="field"><span class="lab" id="lab-zone">Area</span><div class="pills" id="zones" role="group" aria-labelledby="lab-zone"></div></div>
+    <div class="field"><span class="lab" id="lab-cov">Coverage</span><div class="pills" id="chips" role="group" aria-labelledby="lab-cov"></div></div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="price" class="lab">Maximum price: <strong style="color:#fff">CHF <span id="price-val"></span> / year</strong></label>
+      <input id="price" type="range" min="300" max="1200" step="50">
+    </div>
+    <div class="field">
+      <label for="client" class="lab">Polilume client</label>
+      <select id="client"></select>
+    </div>
+    <button type="button" class="cta" id="ask">Analyse with 4 AIs</button>
+  </div>
+</section>
+
+<section class="panel loading" id="loading" hidden>
+  <span style="font-size:16px;color:#fff">Querying ChatGPT, Claude, Perplexity and Gemini · 5 runs each…</span>
+  <div class="bar"><div></div></div>
+  <span class="note" style="font-size:13px">Then comparing the answers with insurers’ web pages and official policy terms</span>
+</section>
+
+<div class="results" id="results"></div>
+
+<footer>
+  <span>Demo simulation · insurers, prices and answers are fictional and rule-generated · in the real product, answers are collected from the AI engines via API.</span>
+  <span>Polilume · Group 6 · Introduction to Fintech, USI 2026 · <button type="button" class="reset" id="reset">Reset demo</button></span>
+</footer>
+
+</div>
+
+<noscript><p style="color:#fff;text-align:center">This prototype needs JavaScript enabled.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Fictional data ---------- */
+  var COV = [['grandine', 'Hail'], ['furto', 'Theft'], ['acqua', 'Water damage'], ['terremoto', 'Earthquake'], ['vetri', 'Glass breakage'], ['rc', 'Personal liability']];
+  var LBL = {}; COV.forEach(function (c) { LBL[c[0]] = c[1].toLowerCase(); });
+  var ALL = COV.map(function (c) { return c[0]; });
+  var ZONES = [
+    { k: 'lugano', l: 'Lugano', at: 'in Lugano', f: 1.15 },
+    { k: 'bellinzona', l: 'Bellinzona', at: 'in Bellinzona', f: 1.0 },
+    { k: 'locarno', l: 'Locarno', at: 'in Locarno', f: 1.05 },
+    { k: 'mendrisio', l: 'Mendrisio', at: 'in Mendrisio', f: 1.0 },
+    { k: 'valli', l: 'Valleys', at: 'in the Ticino valleys', f: 0.85 }
+  ];
+  var BASE = [
+    { id: 'castello', name: 'Castello Assicurazioni', base: 420, offers: ALL, doc: { grandine: 1, furto: 1, acqua: 1, terremoto: 1, vetri: 0, rc: 1 }, auth: 0.9, ti: true, price: true },
+    { id: 'riva', name: 'Riva Protezione', base: 380, offers: ['grandine', 'furto', 'acqua', 'vetri', 'rc'], doc: { grandine: 1, furto: 1, acqua: 1, terremoto: 0, vetri: 0, rc: 1 }, auth: 0.6, ti: true, price: false },
+    { id: 'sentiero', name: 'Sentiero Assicura', base: 360, offers: ALL, doc: { grandine: 0, furto: 1, acqua: 1, terremoto: 0, vetri: 0, rc: 1 }, auth: 0.3, ti: false, price: false },
+    { id: 'lagoblu', name: 'Lago Blu Assicurazioni', base: 450, offers: ALL, doc: { grandine: 1, furto: 1, acqua: 1, terremoto: 1, vetri: 1, rc: 1 }, auth: 0.7, ti: false, price: false },
+    { id: 'nordpunto', name: 'Nordpunto', base: 330, offers: ['grandine', 'furto', 'acqua', 'rc'], doc: { grandine: 1, furto: 1, acqua: 0, terremoto: 0, vetri: 0, rc: 0 }, auth: 0.4, ti: true, price: true },
+    { id: 'vetta', name: 'Vetta Insurance', base: 300, offers: ['grandine', 'furto', 'acqua', 'rc'], doc: { grandine: 0, furto: 1, acqua: 1, terremoto: 0, vetri: 0, rc: 1 }, auth: 0.5, ti: false, price: true }
+  ];
+  var ENG = [
+    { name: 'ChatGPT', meta: 'web search', wd: 2, wa: 1.6, wt: 0.4, wp: 0.3 },
+    { name: 'Perplexity', meta: 'Sonar · with sources', wd: 3.0, wa: 0.8, wt: 0.3, wp: 1.2 },
+    { name: 'Gemini', meta: 'Google Search', wd: 2, wa: 1.0, wt: 1.4, wp: 0.5 },
+    { name: 'Claude', meta: 'web search', wd: 2.6, wa: 1.3, wt: 0.6, wp: 0.4 }
+  ];
+  var NE = ENG.length;
+  var ADD = { grandine: 40, furto: 0, acqua: 60, terremoto: 120, vetri: 30, rc: 90 };
+
+  function initialState() {
+    return { zone: 'lugano', cov: { grandine: true, furto: true, acqua: true, terremoto: false, vetri: false, rc: false }, price: 600, client: 'sentiero', fixes: {} };
+  }
+  var S = initialState();
+  var timer = null;
+
+  /* ---------- Helpers ---------- */
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function listWords(ks) {
+    if (ks.length === 0) return 'basic cover';
+    if (ks.length === 1) return LBL[ks[0]];
+    return ks.slice(0, -1).map(function (k) { return LBL[k]; }).join(', ') + ' and ' + LBL[ks[ks.length - 1]];
+  }
+  function sum(a, f) { return a.reduce(function (t, x) { return t + f(x); }, 0); }
+
+  /* ---------- Scoring engine (rule-based simulation) ---------- */
+  function rankAll(ins, R, zone, w) {
+    var facts = ins.map(function (i) {
+      var cost = Math.round((i.base + sum(R, function (k) { return ADD[k]; })) * zone.f / 10) * 10;
+      var missing = R.filter(function (k) { return i.offers.indexOf(k) < 0; });
+      var doc = R.length ? R.filter(function (k) { return i.doc[k]; }).length / R.length : 1;
+      return { i: i, cost: cost, missing: missing, inBudget: cost <= w, fits: missing.length === 0 && cost <= w, doc: doc };
+    });
+    var engines = ENG.map(function (e) {
+      var sc = facts.map(function (f) {
+        var s = 1 + e.wd * f.doc + e.wa * f.i.auth + (f.i.ti ? e.wt : 0) + (f.i.price ? e.wp : 0);
+        if (f.missing.length) s *= 0.35; else if (!f.inBudget) s *= (f.i.price ? 0.3 : 0.6);
+        return { f: f, s: s };
+      }).sort(function (a, b) { return b.s - a.s; });
+      var max = sc[0].s;
+      return { e: e, list: sc.map(function (x, n) { return { f: x.f, s: x.s, n: n + 1, rel: x.s / max }; }) };
+    });
+    var table = facts.map(function (f) {
+      var per = engines.map(function (g) { return g.list.filter(function (x) { return x.f === f; })[0]; });
+      return { f: f, index: Math.round(sum(per, function (x) { return x.rel; }) / NE * 100), mentions: per.filter(function (x) { return x.n <= 3; }).length };
+    }).sort(function (a, b) { return b.index - a.index; });
+    return { engines: engines, table: table };
+  }
+
+  /* ---------- Controls (built once, updated in place so the slider keeps working) ---------- */
+  function buildControls() {
+    $('zones').innerHTML = ZONES.map(function (z) { return '<button type="button" class="pill" data-zone="' + z.k + '">' + esc(z.l) + '</button>'; }).join('');
+    $('chips').innerHTML = COV.map(function (c) { return '<button type="button" class="pill" data-cov="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('');
+    $('client').innerHTML = BASE.map(function (i) { return '<option value="' + i.id + '">' + esc(i.name) + '</option>'; }).join('');
+  }
+  function syncControls() {
+    var zone = ZONES.filter(function (z) { return z.k === S.zone; })[0];
+    var R = ALL.filter(function (k) { return S.cov[k]; });
+    $('query').textContent = '“Best home insurance ' + zone.at + ' covering ' + listWords(R) + ', for at most CHF ' + S.price + ' a year”';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-zone]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-zone') === S.zone)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cov]'), function (b) { b.setAttribute('aria-pressed', String(!!S.cov[b.getAttribute('data-cov')])); });
+    $('price').value = S.price;
+    $('price-val').textContent = S.price;
+    $('client').value = S.client;
+  }
+
+  /* ---------- Results ---------- */
+  function renderResults() {
+    var zone = ZONES.filter(function (z) { return z.k === S.zone; })[0];
+    var R = ALL.filter(function (k) { return S.cov[k]; });
+    var me0 = BASE.filter(function (i) { return i.id === S.client; })[0];
+    var base = rankAll(BASE, R, zone, S.price);
+    var lead0 = base.table[0].f.i.id === S.client ? base.table[1].f.i : base.table[0].f.i;
+
+    var gapDefs = [];
+    R.forEach(function (k) {
+      if (lead0.doc[k] && !me0.doc[k]) gapDefs.push({ key: 'doc_' + k, label: 'A page explaining ' + LBL[k] + ' cover', why: me0.offers.indexOf(k) >= 0 ? 'The cover exists but is not explained, so the AIs cannot see it' : 'The product does not offer it: a product decision comes first' });
+    });
+    if (lead0.ti && !me0.ti) gapDefs.push({ key: 'ti', label: 'A dedicated Ticino page, in Italian', why: 'AIs favour local content for questions that name an area' });
+    if (lead0.price && !me0.price) gapDefs.push({ key: 'price', label: 'Public indicative premium by area', why: 'Without a price, the AIs cannot check the budget' });
+    if (lead0.auth > me0.auth + 0.2) gapDefs.push({ key: 'auth', label: 'Presence on comparison sites and local press', why: 'The leader is cited far more often as an external source' });
+
+    var fx = S.fixes;
+    var me1 = JSON.parse(JSON.stringify(me0));
+    gapDefs.forEach(function (g) {
+      if (!fx[g.key]) return;
+      if (g.key.indexOf('doc_') === 0) me1.doc[g.key.slice(4)] = 1;
+      if (g.key === 'ti') me1.ti = true;
+      if (g.key === 'price') me1.price = true;
+      if (g.key === 'auth') me1.auth = Math.min(1, me1.auth + 0.3);
+    });
+    var simOn = gapDefs.some(function (g) { return fx[g.key]; });
+    var cur = simOn ? rankAll(BASE.map(function (i) { return i.id === S.client ? me1 : i; }), R, zone, S.price) : base;
+    var baseRow = base.table.filter(function (r) { return r.f.i.id === S.client; })[0];
+    var pos0 = base.table.indexOf(baseRow) + 1;
+    var posRow = cur.table.filter(function (r) { return r.f.i.id === S.client; })[0];
+    var pos1 = cur.table.indexOf(posRow) + 1;
+
+    function reason(f) {
+      if (f.missing.length) return 'does not cover ' + listWords(f.missing) + ' (the AI does not flag it)';
+      if (!f.inBudget) return 'about CHF ' + f.cost + ': over budget, price not verified';
+      if (f.doc === 1) return 'clearly explains the requested cover · about CHF ' + f.cost;
+      if (f.i.ti) return 'Ticino-specific information · about CHF ' + f.cost;
+      if (f.i.price) return 'publishes an indicative premium · about CHF ' + f.cost;
+      return 'often cited by comparison sites · about CHF ' + f.cost;
+    }
+
+    var headline = simOn && pos1 !== pos0 ? '#' + pos0 + ' → #' + pos1 + ' of 6' : '#' + pos1 + ' of 6';
+    var subline = simOn
+      ? 'With the simulated fixes: top 3 in ' + posRow.mentions + ' of ' + NE + ' AIs (before: ' + baseRow.mentions + ' of ' + NE + ')'
+      : posRow.mentions === 0 ? 'None of the ' + NE + ' AIs puts you in its top 3 for this question.' : 'Top 3 in ' + posRow.mentions + ' of ' + NE + ' AIs.';
+
+    var errors = [];
+    R.forEach(function (k) {
+      if (me0.offers.indexOf(k) >= 0 && !me1.doc[k]) errors.push({ ai: '“' + me0.name + ' does not include ' + LBL[k] + ' cover.”', truth: LBL[k].charAt(0).toUpperCase() + LBL[k].slice(1) + ' is included in the general policy terms.' });
+    });
+    if (!baseRow.f.inBudget && baseRow.f.missing.length === 0 && !me1.price) errors.push({ ai: '“' + me0.name + ' is too expensive for this budget.”', truth: 'Estimated premium CHF ' + baseRow.f.cost + ': the price is not public, so the AI cannot check it.' });
+
+    var h = '';
+    h += '<section class="banner' + (simOn ? ' sim' : '') + '"><div style="display:flex;flex-direction:column;gap:4px">';
+    h += '<span class="eyebrow" style="color:#9AB8FF">' + esc(me0.name) + ' ranking</span>';
+    h += '<span class="head tight">' + esc(headline) + '</span><span class="sub">' + esc(subline) + '</span></div>';
+    h += '<div class="kpis"><div class="kpi"><b class="tight">#' + pos1 + '</b><span>rank out of 6</span></div>';
+    h += '<div class="kpi"><b class="tight">' + posRow.mentions + ' / ' + NE + '</b><span>AIs that mention you</span></div>';
+    h += '<div class="kpi"><b class="tight">' + posRow.index + '</b><span>visibility index</span></div></div></section>';
+
+    h += '<section style="display:flex;flex-direction:column;gap:12px"><h2>1 · What the AIs answer</h2><div class="engines">';
+    cur.engines.forEach(function (g) {
+      var mine = g.list.filter(function (x) { return x.f.i.id === S.client; })[0];
+      h += '<article class="card"><div class="top"><strong>' + esc(g.e.name) + '</strong><span class="meta">' + esc(g.e.meta) + '</span></div>';
+      h += '<p>For a home ' + esc(zone.at) + ' within CHF ' + S.price + ', I recommend:</p>';
+      g.list.slice(0, 3).forEach(function (x) {
+        h += '<div class="rec' + (x.f.i.id === S.client ? ' me' : '') + '"><strong>' + x.n + ' · ' + esc(x.f.i.name) + '</strong><span>' + esc(reason(x.f)) + '</span></div>';
+      });
+      h += '<span class="you">' + esc(mine.n <= 3 ? me0.name + ' is mentioned at #' + mine.n + '.' : me0.name + ' is not mentioned (it would be #' + mine.n + ').') + '</span></article>';
+    });
+    h += '</div></section>';
+
+    h += '<section class="box"><h2>2 · Polilume ranking for this question</h2><div class="scroll"><div class="table">';
+    cur.table.forEach(function (r, n) {
+      var mine = r.f.i.id === S.client;
+      var fit = r.f.missing.length ? 'no ' + LBL[r.f.missing[0]] + ' cover' : !r.f.inBudget ? 'over budget (CHF ' + r.f.cost + ')' : 'fits · CHF ' + r.f.cost;
+      h += '<div class="tr' + (mine ? ' me' : '') + '"><span class="pos">' + (n + 1) + '</span><span class="nm">' + esc(r.f.i.name) + '</span>';
+      h += '<div class="track"><div style="width:' + r.index + '%"></div></div><span class="idx">' + r.index + '</span>';
+      h += '<span class="fit' + (r.f.fits ? ' ok' : '') + '">' + esc(fit) + '</span></div>';
+    });
+    h += '</div></div><span class="note">Index 0–100: average strength of the recommendation across the ' + NE + ' engines. Right: does the product actually meet the request?</span></section>';
+
+    h += '<div class="two"><section class="box"><h2>3 · What ' + esc(lead0.name) + ' has that ' + esc(me0.name) + ' lacks</h2>';
+    if (!gapDefs.length) h += '<span class="body">No gaps versus the runner-up: the job is to defend the lead.</span>';
+    gapDefs.forEach(function (g) {
+      var on = !!fx[g.key];
+      h += '<div class="fix"><div><span class="l">' + esc(g.label) + '</span><span class="w">' + esc(g.why) + '</span></div>';
+      h += '<button type="button" class="sim-btn" data-fix="' + g.key + '" aria-pressed="' + on + '">' + (on ? 'Simulated ✓' : 'Simulate') + '</button></div>';
+    });
+    h += '<span class="note">“Simulate” recalculates the ranking as if the fix were live. It is an estimate: the real effect must be measured.</span></section>';
+
+    h += '<section class="box err"><h2>4 · AI errors about ' + esc(me0.name) + '</h2>';
+    if (!errors.length) h += '<span class="body">No errors detected for this question.</span>';
+    errors.forEach(function (x) {
+      h += '<div class="pair"><div><span class="k">The AI says</span><span class="v">' + esc(x.ai) + '</span></div><div><span class="k t">Policy terms say</span><span class="v">' + esc(x.truth) + '</span></div></div>';
+    });
+    h += '</section></div>';
+
+    $('results').innerHTML = h;
+  }
+
+  function update() { syncControls(); renderResults(); }
+
+  /* ---------- Events ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.hasAttribute('data-zone')) { S.zone = t.getAttribute('data-zone'); update(); }
+    else if (t.hasAttribute('data-cov')) { var k = t.getAttribute('data-cov'); S.cov[k] = !S.cov[k]; update(); }
+    else if (t.hasAttribute('data-fix')) { var f = t.getAttribute('data-fix'); S.fixes[f] = !S.fixes[f]; update(); }
+    else if (t.id === 'ask') {
+      clearTimeout(timer);
+      var bar = document.querySelector('.bar>div'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+      $('loading').hidden = false; $('results').hidden = true;
+      timer = setTimeout(function () { $('loading').hidden = true; $('results').hidden = false; renderResults(); }, 1400);
+    }
+    else if (t.id === 'reset') { clearTimeout(timer); S = initialState(); $('loading').hidden = true; $('results').hidden = false; update(); }
+  });
+  $('price').addEventListener('input', function (e) { S.price = Number(e.target.value); update(); });
+  $('client').addEventListener('change', function (e) { S.client = e.target.value; S.fixes = {}; update(); });
+
+  buildControls();
+  update();
+})();
+</script>
+</body>
+</html>
